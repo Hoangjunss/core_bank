@@ -75,3 +75,16 @@ src/main/java/com/fincore/<service-name>/
 - Application: mock ports
 - Adapter: `@WebMvcTest`, `@KafkaTest`
 - Infrastructure: testcontainers (PostgreSQL, Kafka, Redis)
+## 9. Lombok usage (MANDATORY)
+
+To reduce boilerplate code, this project **MANDATES** the use of Lombok for all layers (Domain, Adapter, Infrastructure). The agent MUST follow these rules:
+
+- **Domain Models (`domain/model/`)**: Use `@Value` or `@Data` (with `@Builder` for immutable objects).
+- **JPA Entities (`infrastructure/persistence/entity/`)**: Use `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, and `@Builder`.
+- **DTOs (`adapter/in/web/` and `adapter/out/*`)**: Use `@Data` or `@Value` as appropriate.
+- **The agent MUST NOT manually write getters, setters, equals, hashCode, toString, or constructors for classes annotated with Lombok.
+- Ensure `org.projectlombok:lombok` dependency is present in each module's `pom.xml`.
+
+## 10. Refactoring to Lombok
+
+If existing code was generated without Lombok, the agent MUST refactor it to use Lombok annotations when requested.
