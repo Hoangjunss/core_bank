@@ -36,6 +36,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class)
+            .error("Unhandled exception occurred", ex);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
     }
 

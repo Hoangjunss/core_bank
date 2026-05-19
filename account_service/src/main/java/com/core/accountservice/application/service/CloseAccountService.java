@@ -30,7 +30,7 @@ public class CloseAccountService implements CloseAccountUseCase {
     @Override
     @Transactional
     public AccountResponse close(String accountId, String idempotencyKey) {
-        return idempotencyService.process(idempotencyKey, () -> {
+        return idempotencyService.process(idempotencyKey, AccountResponse.class, () -> {
             Account account = accountRepository.findById(accountId)
                     .orElseThrow(() -> new AccountNotFoundException("Account not found: " + accountId));
 

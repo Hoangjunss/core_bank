@@ -30,7 +30,7 @@ public class FreezeAccountService implements FreezeAccountUseCase {
     @Override
     @Transactional
     public AccountResponse freeze(String accountId, String idempotencyKey) {
-        return idempotencyService.process(idempotencyKey, () -> {
+        return idempotencyService.process(idempotencyKey, AccountResponse.class, () -> {
             Account account = accountRepository.findById(accountId)
                     .orElseThrow(() -> new AccountNotFoundException("Account not found: " + accountId));
 
@@ -45,7 +45,7 @@ public class FreezeAccountService implements FreezeAccountUseCase {
     @Override
     @Transactional
     public AccountResponse unfreeze(String accountId, String idempotencyKey) {
-        return idempotencyService.process(idempotencyKey, () -> {
+        return idempotencyService.process(idempotencyKey, AccountResponse.class, () -> {
             Account account = accountRepository.findById(accountId)
                     .orElseThrow(() -> new AccountNotFoundException("Account not found: " + accountId));
 
