@@ -33,21 +33,26 @@ public class OutboxPoller {
                 outboxRepo.findTop100ByStatusOrderByCreatedAtAsc("PENDING");
 
         for (OutboxMessage msg : messages) {
+            int updated = outboxRepo.updateStatus(msg.getId(), "PENDING", "PROCESSING");
+            if (updated == 0) {
+                continue; // Someone else grabbed it
+            }
             try {
                 kafkaTemplate.send(msg.getEventType(), msg.getAggregateId(), msg.getPayload()).get();
-                msg.setStatus("SENT");
+                outboxRepo.updateStatus(msg.getId(), "PROCESSING", "SENT");
                 log.info("Outbox: published event={} aggregateId={}", msg.getEventType(), msg.getAggregateId());
             } catch (Exception e) {
                 msg.setRetryCount(msg.getRetryCount() + 1);
                 if (msg.getRetryCount() >= MAX_RETRIES) {
-                    msg.setStatus("FAILED");
+                    outboxRepo.updateStatus(msg.getId(), "PROCESSING", "FAILED");
                     log.error("Outbox: max retries reached for event={} aggregateId={}",
                             msg.getEventType(), msg.getAggregateId());
                 } else {
+                    outboxRepo.updateStatus(msg.getId(), "PROCESSING", "PENDING"); // reset for retry
                     log.warn("Outbox: retry {}/{} for event={}", msg.getRetryCount(), MAX_RETRIES, msg.getEventType());
                 }
+                outboxRepo.save(msg); // Update retry count
             }
-            outboxRepo.save(msg);
         }
     }
 }

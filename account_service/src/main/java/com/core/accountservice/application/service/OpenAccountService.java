@@ -29,7 +29,7 @@ public class OpenAccountService implements OpenAccountUseCase {
     @Override
     @Transactional
     public AccountResponse open(OpenAccountRequest request, String idempotencyKey) {
-        return idempotencyService.process(idempotencyKey, () -> {
+        return idempotencyService.process(idempotencyKey, AccountResponse.class, () -> {
             AccountType accountType = AccountType.valueOf(request.getAccountType().toUpperCase());
 
             Account account = Account.open(request.getUserId(), accountType, request.getInitialDeposit());

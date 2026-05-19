@@ -20,27 +20,34 @@ public class IdempotencyService {
         this.objectMapper  = objectMapper;
     }
 
-    public <T> T process(String key, Supplier<T> supplier) {
+    public <T> T process(String key, Class<T> responseType, Supplier<T> supplier) {
         String redisKey = "idempotency:" + key;
-        String cached   = redisTemplate.opsForValue().get(redisKey);
-
+        
+        String cached = redisTemplate.opsForValue().get(redisKey);
         if (cached != null) {
+            if ("PROCESSING".equals(cached)) {
+                throw new RuntimeException("Request is currently being processed");
+            }
             try {
-                return objectMapper.readValue(cached, new TypeReference<T>() {});
+                return objectMapper.readValue(cached, responseType);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to deserialize cached idempotency result", e);
             }
         }
 
-        T result = supplier.get();
-
-        try {
-            String json = objectMapper.writeValueAsString(result);
-            redisTemplate.opsForValue().set(redisKey, json, Duration.ofHours(24));
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to cache idempotency result", e);
+        Boolean acquired = redisTemplate.opsForValue().setIfAbsent(redisKey, "PROCESSING", Duration.ofMinutes(1));
+        if (Boolean.FALSE.equals(acquired)) {
+            throw new RuntimeException("Request is currently being processed or already completed");
         }
 
-        return result;
+        try {
+            T result = supplier.get();
+            String json = objectMapper.writeValueAsString(result);
+            redisTemplate.opsForValue().set(redisKey, json, Duration.ofHours(24));
+            return result;
+        } catch (Exception e) {
+            redisTemplate.delete(redisKey);
+            throw e;
+        }
     }
 }
